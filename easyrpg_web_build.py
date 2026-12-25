@@ -54,6 +54,27 @@ def _force_rmtree(path):
         shutil.rmtree(path, onerror=on_error)
 
 
+def _reset_out(out: Path, keep_games=()):
+    """清空輸出夾，但 games/ 裡這次還要用的遊戲留著（staging 只會補上有變的檔案）。
+    整個刪掉再重新複製 1.6 GB 很慢，部署時 git 也會因檔案全是新的而重讀每一個檔。"""
+    out.mkdir(parents=True, exist_ok=True)
+    keep = set(keep_games)
+    for child in out.iterdir():
+        if child.name == "games" and child.is_dir():
+            for g in child.iterdir():
+                if g.name not in keep:
+                    _force_rmtree(g) if g.is_dir() else g.unlink()
+            continue
+        if child.is_dir():
+            _force_rmtree(child)
+        else:
+            try:
+                child.unlink()
+            except PermissionError:
+                os.chmod(child, stat.S_IWRITE)
+                child.unlink()
+
+
 def _validate_game(game: Path, label=None):
     who = f"遊戲「{label}」" if label else "遊戲資料夾"
     if not game.is_dir():
@@ -83,9 +104,7 @@ def build(*, game, app_label=None, soundfont=DEFAULT_SOUNDFONT, app_icon=DEFAULT
     player_dir = player_fetch.ensure_player(player_cache, url=player_url,
                                             refresh=refresh_player, variant=player_variant)
 
-    if out.exists():
-        _force_rmtree(out)
-    out.mkdir(parents=True)
+    _reset_out(out, keep_games=("default",))
     for name in PLAYER_FILES:
         shutil.copy2(player_dir / name, out / name)
 
@@ -143,9 +162,7 @@ def build_library(*, games, app_label="我的遊戲庫", app_icon=DEFAULT_ICON,
     player_dir = player_fetch.ensure_player(player_cache, url=player_url,
                                             refresh=refresh_player, variant=player_variant)
 
-    if out.exists():
-        _force_rmtree(out)
-    out.mkdir(parents=True)
+    _reset_out(out, keep_games=[g["slug"] for g in specs])
     for name in PLAYER_FILES:
         shutil.copy2(player_dir / name, out / name)
 
