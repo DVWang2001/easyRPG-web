@@ -5,12 +5,13 @@ import shutil
 from pathlib import Path
 
 import gencache
+import keyscan
 import staging
 
 
 def stage_library(out, games, *, soundfont=None, ignore_globs=staging.DEFAULT_IGNORE):
     """games: list of {folder, label, slug, cover(opt), tags(opt), name_table_id(opt)}。
-    回傳選單用 entries: list of {label, slug, cover_rel, tags, name_table_id}。"""
+    回傳選單用 entries: list of {label, slug, cover_rel, tags, name_table_id, special_keys}。"""
     out = Path(out)
     entries = []
     for g in games:
@@ -26,5 +27,7 @@ def stage_library(out, games, *, soundfont=None, ignore_globs=staging.DEFAULT_IG
             cover_rel = f"games/{slug}/cover{ext}"
         entries.append({"label": g["label"], "slug": slug, "cover_rel": cover_rel,
                         "tags": list(g.get("tags") or []),
-                        "name_table_id": str(g.get("name_table_id") or "")})
+                        "name_table_id": str(g.get("name_table_id") or ""),
+                        # 遊戲事件用到的特殊鍵（Shift/數字/運算子）→ 觸控按鈕自動加入
+                        "special_keys": keyscan.scan_game(g["folder"])})
     return entries

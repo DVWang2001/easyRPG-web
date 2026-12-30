@@ -7,6 +7,8 @@ import shutil
 import time
 from pathlib import Path
 
+import keyscan
+
 ICON_REL = "icons/icon.png"
 WEB_DIR = Path(__file__).resolve().parent / "web"
 
@@ -372,7 +374,7 @@ _WT_SNIPPET = """
 <link rel="stylesheet" href="walkthrough.css">
 <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.8/dist/purify.min.js"></script>
-<script>window.__WT={slug:__SLUG__,title:__TITLE__};</script>
+<script>window.__WT={slug:__SLUG__,title:__TITLE__,keys:__KEYS__};</script>
 <script type="module" src="walkthrough.js"></script>
 """
 
@@ -540,7 +542,8 @@ def write_game_pages(dist, entries, icon_rel=ICON_REL) -> None:
         wt_title_js = json.dumps(label).replace("<", "\\u003c")
         wt_snippet = (_WT_SNIPPET
                       .replace("__SLUG__", slug_js)
-                      .replace("__TITLE__", wt_title_js))
+                      .replace("__TITLE__", wt_title_js)
+                      .replace("__KEYS__", json.dumps(keyscan.key_codes(e.get("special_keys") or []))))
         body_add = dl_snippet + save_snippet + wt_snippet + _CM_SNIPPET + _FAV_SNIPPET + _PT_SNIPPET + _CLOUD_SNIPPET + _TP_SNIPPET + _FS_FALLBACK + _POP_SNIPPET
         if "</body>" in html:
             html = html.replace("</body>", body_add + "</body>", 1)

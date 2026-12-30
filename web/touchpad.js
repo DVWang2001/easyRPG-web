@@ -1,10 +1,12 @@
 // 玩家端觸控按鍵：套用 localStorage 佈局（內建鍵移位/隱藏、自訂鍵生成）。
 // 編輯模式（拖拉/盤面）見「==== 編輯模式 ====」段；入口鈕僅觸控裝置顯示。
 // spec: docs/superpowers/specs/2026-07-10-player-touch-editor-design.md
-import { normalizeLayout, PALETTE, BUILTIN_IDS } from './touchlayout.js';
+import { normalizeLayout, PALETTE, BUILTIN_IDS, autoKeyButtons, specialKeysHint } from './touchlayout.js';
 
 const SLUG = (window.__WT && window.__WT.slug) || '';
 const KEY = 'ep-touch-' + SLUG;
+// 建置時從遊戲事件掃出的特殊鍵（Shift/數字/運算子）：沒有自訂佈局時自動出現
+const AUTO_CODES = (window.__WT && window.__WT.keys) || [];
 const IS_TOUCH = window.matchMedia('(hover: none), (pointer: coarse)').matches;
 const canvas = document.getElementById('canvas');
 const apad = document.getElementById('apad');
@@ -78,7 +80,15 @@ function applyLayout(layout) {
     const el = document.getElementById(id);
     if (el) resetEl(el);
   }
-  if (!layout) return;
+  if (!layout) {
+    // 出廠預設＋遊戲用到的特殊鍵
+    for (const b of autoKeyButtons(AUTO_CODES)) {
+      const el = makeCustom(b);
+      positionEl(el, b.x, b.y);
+      customEls.set(b.key, el);
+    }
+    return;
+  }
   const listed = new Set(layout.buttons.filter((b) => b.id).map((b) => b.id));
   for (const id of BUILTIN_IDS) {
     const el = document.getElementById(id);
@@ -109,6 +119,8 @@ style.textContent =
   + '#tp-trash{flex:1;height:100%;border:2px dashed #888;border-radius:10px;color:#ccc;'
   + 'display:flex;align-items:center;justify-content:center;font-size:13px}'
   + '#tp-trash.hot{border-color:#f66;color:#f66}'
+  + '#tp-hint{position:absolute;top:80px;left:50%;transform:translateX(-50%);padding:6px 12px;'
+  + 'border-radius:8px;background:rgba(255,200,60,.92);color:#222;font-size:13px;white-space:nowrap}'
   + '#tp-ui button{padding:8px 12px;border-radius:8px;border:1px solid #2c3350;'
   + 'background:#171c2e;color:#c3c9ea;font-size:13px;flex:0 0 auto}'
   + '#tp-chips{position:absolute;bottom:0;left:0;right:0;display:flex;gap:8px;overflow-x:auto;'
@@ -142,6 +154,7 @@ function currentAsLayout() {
     const r = el.getBoundingClientRect();
     buttons.push({ id, x: pct(r.left, innerWidth), y: pct(r.top, innerHeight) });
   }
+  for (const b of autoKeyButtons(AUTO_CODES)) buttons.push(b);
   return { v: 1, buttons };
 }
 
@@ -240,6 +253,13 @@ function buildEditUi() {
     PALETTE.filter((p) => p.key.startsWith('Digit'))
       .forEach((p, i) => addKey(p, 2 + i * 9.5, 86));
   }));
+  const hint = specialKeysHint(AUTO_CODES);
+  if (hint) {
+    const note = document.createElement('div');
+    note.id = 'tp-hint';
+    note.textContent = '該遊戲存在特殊鍵位：' + hint;
+    ui.append(note);
+  }
   ui.append(top, chips);
   document.body.append(ui);
 }

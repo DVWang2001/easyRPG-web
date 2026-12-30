@@ -33,10 +33,12 @@ def test_stage_library_two_games(tmp_path):
     assert not (out / "games" / "game-two" / "cover.png").exists()
     assert entries[0] == {"label": "Game One", "slug": "game-one",
                           "cover_rel": "games/game-one/cover.png",
-                          "tags": ["RPG", "漢化"], "name_table_id": "tid1"}
+                          "tags": ["RPG", "漢化"], "name_table_id": "tid1",
+                          "special_keys": []}
     # 未給 tags/name_table_id → 空清單 / 空字串
     assert entries[1] == {"label": "Game Two", "slug": "game-two",
-                          "cover_rel": None, "tags": [], "name_table_id": ""}
+                          "cover_rel": None, "tags": [], "name_table_id": "",
+                          "special_keys": []}
 
 
 def test_stage_library_cover_not_in_index_json(tmp_path):

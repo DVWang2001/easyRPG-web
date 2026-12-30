@@ -1,9 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeLayout, PALETTE, BUILTIN_IDS } from '../web/touchlayout.js';
+import { normalizeLayout, PALETTE, BUILTIN_IDS, autoKeyButtons, specialKeysHint } from '../web/touchlayout.js';
 
-test('盤面＝Shift＋0–9，共 11 鍵', () => {
-  assert.equal(PALETTE.length, 11);
+test('特殊鍵自動按鈕：過濾未知/重複，數字排一列', () => {
+  const b = autoKeyButtons(['ShiftLeft', 'Digit0', 'Digit1', 'ControlLeft', 'Digit1', 'NumpadAdd']);
+  assert.deepEqual(b.map((x) => x.key), ['ShiftLeft', 'Digit0', 'Digit1', 'NumpadAdd']);
+  assert.equal(b[2].x > b[1].x, true);
+  assert.deepEqual(autoKeyButtons(null), []);
+});
+
+test('特殊鍵提示文字', () => {
+  const all = ['ShiftLeft', ...Array.from({ length: 10 }, (_, n) => 'Digit' + n), 'NumpadAdd'];
+  assert.equal(specialKeysHint(all), 'Shift、0–9、+');
+  assert.equal(specialKeysHint([]), '');
+});
+
+test('盤面＝Shift＋0–9＋5 個運算子，共 16 鍵', () => {
+  assert.equal(PALETTE.length, 16);
   assert.deepEqual(PALETTE[0], { key: 'ShiftLeft', label: 'Shift' });
   assert.deepEqual(PALETTE[10], { key: 'Digit9', label: '9' });
 });

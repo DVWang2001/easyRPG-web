@@ -84,6 +84,42 @@ class GameDialog(tk.Toplevel):
             self.v_folder.set(d)
             if not self.v_label.get().strip():
                 self.v_label.set(Path(d).name)
+            self._auto_name_table(d)
+
+    def _auto_name_table(self, folder):
+        """選了遊戲資料夾且尚未指定字表 → 背景掃 RPG_RT.exe；有內嵌取名字表就自動套用原樣。"""
+        if self.cb_nt.current() > 0 or self.app is None:
+            return
+
+        def work():
+            try:
+                pages = exetable.extract_table(folder)
+            except Exception:  # noqa: BLE001 — 自動偵測失敗就當沒有，使用者仍可手動抽取
+                pages = []
+            if pages:
+                self.after(0, lambda: self._apply_auto_table(folder, pages))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _apply_auto_table(self, folder, pages):
+        if self.v_folder.get().strip() != folder or self.cb_nt.current() > 0:
+            return  # 使用者已改資料夾或已自選字表
+        known = exetable.recognize(pages)
+        existing = next((i for i, t in enumerate(self.name_tables)
+                         if known and t.get("name") == known and t.get("pages")), None)
+        if existing is not None:
+            self.cb_nt.current(existing + 1)  # 已有同款內建字表 → 直接共用
+            table = self.name_tables[existing]
+        else:
+            table = self._new_table(known)
+            table["pages"] = [dict(p) for p in pages]
+            self.app._save()
+            self.app._refresh_tree()
+        messagebox.showinfo(
+            "偵測到原遊戲取名字表",
+            f"這個遊戲的 RPG_RT.exe 有自訂取名字表，已自動套用「{table['name']}」"
+            f"（{len(pages)} 頁），讓取名畫面跟原遊戲一樣。\n\n"
+            "若此字表的自訂播放器尚未建置，請到「字表管理 → 重建」。", parent=self)
 
     def _pick_cover(self):
         p = filedialog.askopenfilename(
