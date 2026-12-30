@@ -4,7 +4,7 @@
 // 「下載某個遊戲以供離線」由各遊戲頁自己處理（見 precache-<slug>.json），快取進 easyrpg-games。
 const CACHE = 'easyrpg-games';
 // 每次部署都會變（時間戳）→ service-worker.js 內容改變 → 瀏覽器偵測到新版 SW 並更新。
-const BUILD = '20261225124237';
+const BUILD = '20261231051737';
 
 self.addEventListener('install', () => self.skipWaiting());
 
